@@ -75,13 +75,13 @@ function setSecurityHeaders(h: Headers) {
 // Void はページに直にスクリプトを書く（データの受け渡しと読み込みの起動）ので、script-src に 'unsafe-inline' が要る。
 // それでも、ほかのサイトのスクリプトを読み込ませる攻撃と、ほかのサイトへの送信は止められる。
 // - static.cloudflareinsights.com / cloudflareinsights.com: Cloudflare Web Analytics（ゾーンの自動挿入か、CF_WEB_ANALYTICS_TOKEN があれば middleware/03.seo.ts が入れる）
-// - upload.wikimedia.org: 「ネットの写真」で選ぶ写真の縮小版
+// - upload.wikimedia.org / thumb.wikimedia.org: 「ネットの写真」で選ぶ写真の縮小版（Commons は縮小版を thumb. からも配る。2026-12 に報告で判明）
 // - avatars.githubusercontent.com: ログインした人のアイコン
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://upload.wikimedia.org https://avatars.githubusercontent.com",
+  "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://avatars.githubusercontent.com",
   "font-src 'self'",
   "connect-src 'self' https://cloudflareinsights.com",
   "form-action 'self'",
