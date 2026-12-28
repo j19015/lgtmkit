@@ -29,7 +29,7 @@ npx wrangler d1 time-travel restore lgtm-generator --timestamp=2026-12-14T12:00:
 | 項目 | 状態 | どこで |
 | --- | --- | --- |
 | HTTPS・HSTS、nosniff、iframe 禁止、Referrer-Policy、Permissions-Policy、COOP | 済 | `middleware/01.security.ts` |
-| CSP（読み込み先を絞る） | 一部 | 今は Report-Only。違反は `/api/csp-report` から Workers のログに `[csp]` で残る。1 週間ほど違反が無ければ強制に切り替える |
+| CSP（読み込み先を絞る） | 一部 | 今は Report-Only。違反は `/api/csp-report` から Workers のログに `[csp]` で残る。1 週間ほど違反が無ければ強制に切り替える（12-22 時点: 正当な違反は `thumb.wikimedia.org` の 1 種類（5 件）で許可に追加。もう 1 週間見る） |
 | API の回数の制限 | 済 | `src/limits.ts`（Rate Limiting binding） |
 | ほかのサイトからの書き込みを断る | 済 | `src/origin.ts`（`Origin` を確かめる。通報や作成を、ほかのサイトを開いた人のブラウザから送らせない） |
 | 通報で一覧を空にされない | 済 | `routes/api/images/[id]/report.ts`（24 時間の通報が 20 件を超えたら自動では隠さない） |
