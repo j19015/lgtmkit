@@ -39,6 +39,20 @@ jobs:
 
       - run: npm ci
 
+      # 切り替えの途中や、古いページを開いたままの人に JS・CSS の 404 を返さないよう、
+      # デプロイの前にビルドのファイルを R2 に控える（src/old-assets.ts）。
+      # void deploy も自分でビルドし直すが、同じコードなら同じ名前になる。
+      # 控えられなくても、デプロイは止めない（セキュリティの更新を遅らせないため）
+      - name: Build
+        run: npm run build
+
+      - name: Keep assets
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/keep-assets.mts
+
       - name: Deploy
         env:
           # Workers Admin（初回）/ Workers Editor、D1 Edit、R2 Edit を持つトークン
@@ -106,3 +120,16 @@ jobs:
           curl -sf --max-time 30 -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
           # 仕上がりを後から目で見られるよう、画像をログに残す（1枚 50KB 前後）
           echo "LGTM_IMAGE_BASE64:$(base64 -w0 /tmp/lgtm.webp)"
+
+          # R2 の控えから JS を返せるか。どの版にも入っていないファイルを読む。
+          # 切り替えが行きわたるまで少しかかるので、404 なら待って 6 回まで試す
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' "$BASE/assets/old-assets-probe-00000000.js" || true)
+            if [ "$code" = "200" ]; then break; fi
+            if [ "$i" -lt 6 ]; then sleep 10; fi
+          done
+          echo "old assets: $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::old assets are not served from R2 (see the Keep assets step)"
+            exit 1
+          fi
