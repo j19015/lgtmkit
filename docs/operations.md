@@ -9,6 +9,7 @@ lgtmkit.com を「落ちたら気づける・攻撃に強い・見つけても�
 | --- | --- | --- |
 | 外からの稼働監視（15 分ごと） | 済 | `.github/workflows/uptime.yml`。トップ・一覧 API（D1）・画像（R2）・sitemap を見て、落ちたら Issue を1つ立て、戻ったら閉じる |
 | デプロイ後のスモークテスト | 済 | `.github/workflows/deploy.yml` の Smoke test |
+| デプロイの切り替え中の JS・CSS の 404 | 済 | デプロイの前に R2 の `deploy-assets/` に控え、版の中に無ければそこから返す（`middleware/06.old-assets.ts`）。Smoke test が控えから返せるかを見る |
 | エラーのログ | 済 | Workers Observability（`void.config.ts` の `observability`）。Cloudflare の Workers > lgtm-generator > Logs |
 | D1 のバックアップ | 済 | D1 Time Travel（常に有効・無料。このアカウントは Workers Paid なので 30 日、Free だと 7 日）。戻し方は下の「D1 を戻す」 |
 | R2 の画像のバックアップ | 見送り | 消すのは審査と投稿者の操作だけで、行は残る。必要になったら別バケットへの複製を考える |

@@ -23,3 +23,5 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Old asset names
+        run: node scripts/old-assets-check.mts
