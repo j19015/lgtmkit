@@ -53,9 +53,11 @@ function setSecurityHeaders(h: Headers) {
   h.set("X-Content-Type-Options", "nosniff");
   // ほかのサイトの iframe に入れさせない（クリックジャッキング対策）。古いブラウザ向けに X-Frame-Options も
   h.set("X-Frame-Options", "DENY");
-  // スクリプトを絞る CSP は、Void がページに直に書くスクリプトがあるので入れていない。
-  // 害のない範囲だけ: iframe の禁止、<base> の書き換えと <object> の禁止
-  if (!h.has("Content-Security-Policy")) {
+  // ページ（HTML）には読み込み先を絞る CSP を、それ以外（API・画像など）には iframe・<base>・<object> の禁止だけを付ける
+  if (h.get("Content-Type")?.startsWith("text/html")) {
+    h.set("Content-Security-Policy", CSP_PAGE);
+    h.set("Reporting-Endpoints", 'csp="/api/csp-report"');
+  } else if (!h.has("Content-Security-Policy")) {
     h.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
   }
   // 外のサイトへ移るときは、URL のパスやクエリを渡さない
@@ -64,20 +66,16 @@ function setSecurityHeaders(h: Headers) {
   h.set("Cross-Origin-Opener-Policy", "same-origin");
   // 使っている仕組みを名乗らない（古い版の弱点を探す手がかりを渡さない）
   h.delete("X-Powered-By");
-  // スクリプトや画像の読み込み先を絞る CSP を、まず「報告だけ」で試す（ページは止めない）。
-  // 違反は /api/csp-report に届き、Workers のログに残る。しばらく違反が無いのを確かめてから強制に切り替える
-  if (h.get("Content-Type")?.startsWith("text/html")) {
-    h.set("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY);
-    h.set("Reporting-Endpoints", 'csp="/api/csp-report"');
-  }
 }
 
+// 2026-12-15〜12-29 の 2 週間「報告だけ」（Report-Only）で試し、正当な違反（thumb.wikimedia.org）を許可に足してから強制にした。
+// 違反はこれからも /api/csp-report に届き、Workers のログに `[csp]` で残る（ブラウザ拡張が入れる eval などの報告も混ざる）。
 // Void はページに直にスクリプトを書く（データの受け渡しと読み込みの起動）ので、script-src に 'unsafe-inline' が要る。
 // それでも、ほかのサイトのスクリプトを読み込ませる攻撃と、ほかのサイトへの送信は止められる。
 // - static.cloudflareinsights.com / cloudflareinsights.com: Cloudflare Web Analytics（ゾーンの自動挿入か、CF_WEB_ANALYTICS_TOKEN があれば middleware/03.seo.ts が入れる）
 // - upload.wikimedia.org / thumb.wikimedia.org: 「ネットの写真」で選ぶ写真の縮小版（Commons は縮小版を thumb. からも配る。2026-12 に報告で判明）
 // - avatars.githubusercontent.com: ログインした人のアイコン
-const CSP_REPORT_ONLY = [
+const CSP_PAGE = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
