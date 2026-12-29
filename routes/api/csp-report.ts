@@ -1,4 +1,4 @@
-// POST /api/csp-report  ブラウザが送る CSP 違反の報告（middleware/01.security.ts の Report-Only）。
+// POST /api/csp-report  ブラウザが送る CSP 違反の報告（middleware/01.security.ts の CSP。強制の後も違反を受け取る）。
 // 保存はせず、Workers のログ（Observability）に1行だけ残す。IP や Cookie は書かない。
 // 回数は /api/ の書き込みと同じ決まりで数える（src/limits.ts）。
 // 形は2通り: 古い report-uri（application/csp-report、{ "csp-report": {...} }）と、
