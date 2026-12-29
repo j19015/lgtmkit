@@ -120,6 +120,8 @@ main に入ると GitHub Actions が `void deploy` を実行します。ジョ�
 - `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
 - `CLOUDFLARE_ACCOUNT_ID`
 
+デプロイの前に、ビルドした JS と CSS を R2 の `deploy-assets/` に控えます（`scripts/keep-assets.mts`）。切り替えの途中や、古いページを開いたままの人が今の版に無いファイルを読みに来たら、`middleware/06.old-assets.ts` が控えから返します。ファイル名の決まりは `src/old-assets.ts` にあり、変えたら `node scripts/old-assets-check.mts` で確かめます。
+
 Worker の Secret に入れるものは、`production` Environment の secret に置きます。deploy.yml が毎回 Worker に入れます。値が無いときは警告を出して飛ばし、Worker の今の値を使います。
 
 対象:
