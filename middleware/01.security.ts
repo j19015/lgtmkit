@@ -75,13 +75,14 @@ function setSecurityHeaders(h: Headers) {
 // - static.cloudflareinsights.com / cloudflareinsights.com: Cloudflare Web Analytics（ゾーンの自動挿入か、CF_WEB_ANALYTICS_TOKEN があれば middleware/03.seo.ts が入れる）
 // - upload.wikimedia.org / thumb.wikimedia.org: 「ネットの写真」で選ぶ写真の縮小版（Commons は縮小版を thumb. からも配る。2026-12 に報告で判明）
 // - avatars.githubusercontent.com: ログインした人のアイコン
+// - commons.wikimedia.org（connect-src）: 「作る」の写真検索をブラウザから送る（src/photos.ts の searchPhotos。サーバーからだと混雑で断られる）
 const CSP_PAGE = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://avatars.githubusercontent.com",
   "font-src 'self'",
-  "connect-src 'self' https://cloudflareinsights.com",
+  "connect-src 'self' https://cloudflareinsights.com https://commons.wikimedia.org",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

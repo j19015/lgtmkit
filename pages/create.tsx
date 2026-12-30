@@ -7,7 +7,7 @@ import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { toCommonsQuery } from "../src/filter";
-import type { PhotoResult as SearchResult } from "../src/photos";
+import { type PhotoResult as SearchResult, searchPhotos } from "../src/photos";
 import type { PublicImage } from "../src/present";
 
 // Commons は英語のファイル名と説明が多いので、英語の候補を添える（英語のページでは英語だけを出す）
@@ -47,6 +47,7 @@ export default function Create() {
   // 読み上げで知らせる文（探している・何枚見つかった・できた）。見た目の文とは別に、いつも置いてある入れ物に入れる
   const [said, setSaid] = useState("");
   const resultsRef = useRef<HTMLUListElement>(null);
+  const searchTicket = useRef(0);
   const copyRef = useRef<HTMLButtonElement>(null);
   // 「もっと見る」で足した最初の写真へフォーカスを移すための位置
   const firstNew = useRef<number | null>(null);
@@ -64,16 +65,31 @@ export default function Create() {
     if (initial || window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
   }, []);
 
+  // 検索はブラウザから Commons に直接送る（サーバーからだと Commons に「混んでいる」と断られやすい。src/photos.ts の searchPhotos）。
+  // 失敗したとき（拡張機能が通信を止めた、Commons が落ちているなど）はサーバーに頼む
+  async function findPhotos(nextQuery: string, nextPage: number): Promise<{ results?: SearchResult[]; hasMore?: boolean }> {
+    try {
+      return await searchPhotos(nextQuery.trim().slice(0, 80), nextPage);
+    } catch (err) {
+      console.warn("[photos] direct search failed", err instanceof Error ? err.message : err);
+    }
+    const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`, { headers: langHeaders() });
+    const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  }
+
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;
+    // 続けて別の言葉で探したとき、先の検索の結果が後から届いても使わない
+    const ticket = ++searchTicket.current;
     setSearching(true);
     if (nextPage === 1) setPending(nextQuery);
     setFailed(null);
     setSaid(nextPage === 1 ? t(`「${nextQuery}」の写真を探しています`, `Searching for photos of “${nextQuery}”`) : t("続きを読み込んでいます", "Loading more"));
     try {
-      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`, { headers: langHeaders() });
-      const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
-      if (!res.ok) throw new Error(data.error);
+      const data = await findPhotos(nextQuery, nextPage);
+      if (ticket !== searchTicket.current) return;
       setQuery(nextQuery);
       setPage(nextPage);
       setHasMore(!!data.hasMore);
@@ -92,13 +108,16 @@ export default function Create() {
         setCreated(null);
       }
     } catch (err) {
+      if (ticket !== searchTicket.current) return;
       // 欄の中に理由とやり直しを出す（トーストだけだと、消えたあとに空の欄しか残らない）
       setFailed({ query: nextQuery, page: nextPage, message: errorText(err, t("写真を取得できませんでした", "Couldn’t load photos")) });
       // 失敗の文は下の role="alert" が読むので、こちらは空にする
       setSaid("");
     } finally {
-      setSearching(false);
-      setPending(null);
+      if (ticket === searchTicket.current) {
+        setSearching(false);
+        setPending(null);
+      }
     }
   }
 
