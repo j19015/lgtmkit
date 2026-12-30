@@ -81,7 +81,7 @@ const CSP_PAGE = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://avatars.githubusercontent.com",
   "font-src 'self'",
-  "connect-src 'self' https://cloudflareinsights.com",
+  "connect-src 'self' https://cloudflareinsights.com https://commons.wikimedia.org",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -7,7 +7,7 @@ import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { toCommonsQuery } from "../src/filter";
-import type { PhotoResult as SearchResult } from "../src/photos";
+import { type PhotoResult as SearchResult, searchPhotos } from "../src/photos";
 import type { PublicImage } from "../src/present";
 
 // Commons は英語のファイル名と説明が多いので、英語の候補を添える（英語のページでは英語だけを出す）
@@ -64,6 +64,20 @@ export default function Create() {
     if (initial || window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
   }, []);
 
+  // 検索はブラウザから Commons に直接送る（サーバーからだと Commons に「混んでいる」と断られやすい。src/photos.ts の searchPhotos）。
+  // 失敗したとき（拡張機能が通信を止めた、Commons が落ちているなど）はサーバーに頼む
+  async function findPhotos(nextQuery: string, nextPage: number): Promise<{ results?: SearchResult[]; hasMore?: boolean }> {
+    try {
+      return await searchPhotos(nextQuery.trim().slice(0, 80), nextPage);
+    } catch (err) {
+      console.warn("[photos] direct search failed", err instanceof Error ? err.message : err);
+    }
+    const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`, { headers: langHeaders() });
+    const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  }
+
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;
     setSearching(true);
@@ -71,9 +85,7 @@ export default function Create() {
     setFailed(null);
     setSaid(nextPage === 1 ? t(`「${nextQuery}」の写真を探しています`, `Searching for photos of “${nextQuery}”`) : t("続きを読み込んでいます", "Loading more"));
     try {
-      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`, { headers: langHeaders() });
-      const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
-      if (!res.ok) throw new Error(data.error);
+      const data = await findPhotos(nextQuery, nextPage);
       setQuery(nextQuery);
       setPage(nextPage);
       setHasMore(!!data.hasMore);

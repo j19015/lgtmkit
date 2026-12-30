@@ -71,6 +71,9 @@ function TermsEn() {
           We use Cloudflare Web Analytics to count page views. It doesn’t use cookies or collect personally identifiable information such as IP addresses.
         </li>
         <li>
+          When you search for or view web photos, your browser connects directly to Wikimedia Commons, so Wikimedia receives your search words and IP address under its own privacy policy.
+        </li>
+        <li>
           We use cookies to remember your sign-in, your color theme, and your recently copied images and favorites (image IDs only). We don’t use them for ads or analytics.
         </li>
       </ul>
@@ -144,6 +147,9 @@ function TermsJa() {
         <li>投稿された画像は 800×500 の WebP に作り直して保存し、元の画像と位置情報などのメタデータは残しません。</li>
         <li>
           ページの閲覧数を数えるために Cloudflare Web Analytics を使います。この計測は Cookie を使わず、IP アドレスなど個人を特定できる情報は集めません。
+        </li>
+        <li>
+          「ネットの写真」を探すときと表示するときは、ブラウザが Wikimedia Commons と直接やりとりします。検索した言葉と IP アドレスは Wikimedia に届き、Wikimedia のプライバシーポリシーに従って扱われます。
         </li>
         <li>
           Cookie は、ログインの状態、画面の色の設定、最近コピーした画像とお気に入り（どちらも画像の ID だけ）を覚えるために使います。広告や計測には使いません。

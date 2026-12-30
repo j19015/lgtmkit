@@ -42,7 +42,7 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
 | `POST /api/images/:id/copy` | コピー回数を数える（同じ人の同じ画像は日本時間の 1 日に 1 回。累計の `images.copy_count` と、週間ランキング `/ranking` 用の週ごとの `copy_weeks` に足す。週は日本時間の月曜〜日曜で `src/week.ts`。利用状況用に、経路（サイト・ストア版の拡張・ZIP 版の拡張・その他）ごとの日の数を `copy_sources` にも足す。経路は Origin ヘッダーで見分ける `src/copy-source.ts`） |
 | `POST /api/images/:id/report` | 通報（別々の人から3件で非公開。サイト全体の通報が24時間で20件を超えたら、自動では隠さず管理者の確認を待つ） |
-| `GET /api/photos/search?q=cat` | 使える写真を探す |
+| `GET /api/photos/search?q=cat` | 使える写真を探す（「作る」の画面はブラウザから Commons に直接聞き、失敗したときだけここを使う。Commons はクラウドからの全文検索を狭い枠に回し、混むと断るため。`src/photos.ts`） |
 | `GET /api/uploads` | 自分の投稿（要ログイン） |
 | `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
 | `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れ、管理者がまだ確かめていないあいだは 409） |

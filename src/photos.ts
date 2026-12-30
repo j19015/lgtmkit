@@ -142,9 +142,11 @@ async function query(params: Record<string, string>, opts: { cache?: boolean } =
 type ApiResponse = { query?: { pages?: Page[] }; continue?: { clcontinue?: string }; error?: { code?: string; info?: string } };
 
 async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse> {
+  // ブラウザでは User-Agent を変えられないので Api-User-Agent だけを送る（Wikimedia の決まり）。cf は Workers だけのもの
+  const inBrowser = typeof window !== "undefined";
   const res = await fetch(`${API}?${qs}`, {
-    headers: { "User-Agent": UA, "Api-User-Agent": UA },
-    ...(cache ? { cf: { cacheTtl: 3600, cacheEverything: true } } : {}),
+    headers: inBrowser ? { "Api-User-Agent": UA } : { "User-Agent": UA, "Api-User-Agent": UA },
+    ...(cache && !inBrowser ? { cf: { cacheTtl: 3600, cacheEverything: true } } : {}),
   } as RequestInit);
   if (!res.ok) throw new Error(`Commons API failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
   return (await res.json()) as ApiResponse;
@@ -162,6 +164,13 @@ const IMAGEINFO = {
 
 const PAGE_SIZE = 50;
 
+/**
+ * 「作る」の検索。Commons の全文検索は、クラウド（Workers を含む）からの問い合わせを「機械の利用」として
+ * 全体で 30 本ほどの狭い枠（PoolCounter の CirrusSearch-Automated）に回すため、混むと「Search is currently too busy」で断られる。
+ * 2026-12-30: 本番の /create の検索は 1 日で 9 回中 8 回失敗していた。そこで検索は使う人のブラウザから Commons に直接送り
+ * （origin=* の CORS は Commons が許している）、失敗したときだけサーバー（/api/photos/search）に頼る。
+ * ライセンスは作るときにサーバーが Commons から取り直す（getPhoto）ので、ブラウザの結果を信じることにはならない。
+ */
 export async function searchPhotos(
   q: string,
   page = 1,
@@ -176,7 +185,8 @@ export async function searchPhotos(
     gsrsearch: `${q} filetype:bitmap -hastemplate:"Cc-by-sa-4.0" -hastemplate:"Cc-by-sa-3.0"${quality}`,
     gsrnamespace: "6",
     gsrlimit: String(PAGE_SIZE),
-    gsroffset: String((page - 1) * PAGE_SIZE),
+    // 1 ページ目は offset を付けない（Commons は Cookie 無し・offset 付きの検索を機械の利用とみなし、狭い枠に回す）
+    ...(page > 1 ? { gsroffset: String((page - 1) * PAGE_SIZE) } : {}),
     iiurlwidth: "480",
     ...IMAGEINFO,
   });
