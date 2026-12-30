@@ -47,6 +47,7 @@ export default function Create() {
   // 読み上げで知らせる文（探している・何枚見つかった・できた）。見た目の文とは別に、いつも置いてある入れ物に入れる
   const [said, setSaid] = useState("");
   const resultsRef = useRef<HTMLUListElement>(null);
+  const searchTicket = useRef(0);
   const copyRef = useRef<HTMLButtonElement>(null);
   // 「もっと見る」で足した最初の写真へフォーカスを移すための位置
   const firstNew = useRef<number | null>(null);
@@ -80,12 +81,15 @@ export default function Create() {
 
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;
+    // 続けて別の言葉で探したとき、先の検索の結果が後から届いても使わない
+    const ticket = ++searchTicket.current;
     setSearching(true);
     if (nextPage === 1) setPending(nextQuery);
     setFailed(null);
     setSaid(nextPage === 1 ? t(`「${nextQuery}」の写真を探しています`, `Searching for photos of “${nextQuery}”`) : t("続きを読み込んでいます", "Loading more"));
     try {
       const data = await findPhotos(nextQuery, nextPage);
+      if (ticket !== searchTicket.current) return;
       setQuery(nextQuery);
       setPage(nextPage);
       setHasMore(!!data.hasMore);
@@ -104,13 +108,16 @@ export default function Create() {
         setCreated(null);
       }
     } catch (err) {
+      if (ticket !== searchTicket.current) return;
       // 欄の中に理由とやり直しを出す（トーストだけだと、消えたあとに空の欄しか残らない）
       setFailed({ query: nextQuery, page: nextPage, message: errorText(err, t("写真を取得できませんでした", "Couldn’t load photos")) });
       // 失敗の文は下の role="alert" が読むので、こちらは空にする
       setSaid("");
     } finally {
-      setSearching(false);
-      setPending(null);
+      if (ticket === searchTicket.current) {
+        setSearching(false);
+        setPending(null);
+      }
     }
   }
 

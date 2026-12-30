@@ -71,7 +71,7 @@ function TermsEn() {
           We use Cloudflare Web Analytics to count page views. It doesn’t use cookies or collect personally identifiable information such as IP addresses.
         </li>
         <li>
-          When you search for or view web photos, your browser connects directly to Wikimedia Commons, so Wikimedia receives your search words and IP address under its own privacy policy.
+          When you search for or view photos online, your browser connects directly to Wikimedia Commons, so Wikimedia receives your search words and IP address under its own privacy policy.
         </li>
         <li>
           We use cookies to remember your sign-in, your color theme, and your recently copied images and favorites (image IDs only). We don’t use them for ads or analytics.
